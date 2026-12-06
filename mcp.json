@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "runner-relay": {
+      "url": "https://runnerrelay.com/mcp"
+    }
+  }
+}

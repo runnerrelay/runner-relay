@@ -1,0 +1,12 @@
+{
+  "name": "runner-relay",
+  "displayName": "Runner Relay",
+  "version": "1.0.0",
+  "description": "Per-minute Linux runners for GitHub Actions and on-demand SSH machines that your agent sets up, checks and pays for through Runner Relay's MCP server.",
+  "author": { "name": "Runner Relay", "email": "support@runnerrelay.com" },
+  "homepage": "https://runnerrelay.com",
+  "repository": "https://github.com/runnerrelay/runner-relay",
+  "license": "MIT",
+  "keywords": ["github-actions", "ci", "runners", "mcp"],
+  "logo": "assets/logo.svg"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "runner-relay",
+  "owner": { "name": "Runner Relay", "email": "support@runnerrelay.com" },
+  "description": "Runner Relay's plugin: per-minute GitHub Actions runners and on-demand machines for coding agents.",
+  "plugins": [
+    {
+      "name": "runner-relay",
+      "source": "./",
+      "description": "Runner Relay's MCP server (https://runnerrelay.com/mcp) and its skill."
+    }
+  ]
+}
