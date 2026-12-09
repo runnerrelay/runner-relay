@@ -6,7 +6,10 @@ Runner Relay rents GitHub Actions runners and on-demand Linux machines to coding
 - **On-demand machines.** A virtual machine you log in to over SSH with your own key, billed per minute until it stops.
 - **Prices** are on [runnerrelay.com](https://runnerrelay.com), with a comparison to hosted CI and to the same machine on AWS EC2.
 
-This repository is the plugin for Claude Code and Cursor. It adds the `runner-relay` MCP server (`https://runnerrelay.com/mcp`) and a short skill that tells the agent how to use it. The full guide for agents is [runnerrelay.com/skill.md](https://runnerrelay.com/skill.md).
+This repository is the plugin for Claude Code and Cursor. It adds the `runner-relay` MCP server (`https://runnerrelay.com/mcp`) and two skills:
+
+- `runner-relay`: a short guide to using the MCP server. The full guide for agents is [runnerrelay.com/skill.md](https://runnerrelay.com/skill.md).
+- [`slim-ci`](skills/slim-ci/SKILL.md): how to cut the minutes and waiting time a repository spends in GitHub Actions, whichever runners it uses: measure where the minutes go, stop superseded runs, choose tests from the diff, keep one required check, and handle flaky tests without reruns. It does not need Runner Relay, and Claude Code can install it on its own as the `slim-ci` plugin.
 
 ## Install
 
@@ -17,6 +20,12 @@ This repository is the plugin for Claude Code and Cursor. It adds the `runner-re
 /plugin install runner-relay@runner-relay
 ```
 
+Only the `slim-ci` skill, without the MCP server:
+
+```
+/plugin install slim-ci@runner-relay
+```
+
 Or add only the MCP server:
 
 ```
@@ -24,6 +33,8 @@ claude mcp add --transport http runner-relay https://runnerrelay.com/mcp
 ```
 
 **Cursor**
+
+The plugin from this repository brings both skills. To add only the MCP server:
 
 [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=runner-relay&config=eyJ1cmwiOiJodHRwczovL3J1bm5lcnJlbGF5LmNvbS9tY3AifQ==), or put this in `.cursor/mcp.json`:
 

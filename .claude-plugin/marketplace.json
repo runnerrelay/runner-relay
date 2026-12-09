@@ -1,12 +1,24 @@
 {
   "name": "runner-relay",
   "owner": { "name": "Runner Relay", "email": "support@runnerrelay.com" },
-  "description": "Runner Relay's plugin: per-minute GitHub Actions runners and on-demand machines for coding agents.",
+  "description": "Runner Relay's plugins: per-minute GitHub Actions runners and on-demand machines for coding agents, and a skill for slimming CI.",
   "plugins": [
     {
       "name": "runner-relay",
       "source": "./",
-      "description": "Runner Relay's MCP server (https://runnerrelay.com/mcp) and its skill."
+      "description": "Runner Relay's MCP server (https://runnerrelay.com/mcp) and its skills, runner-relay and slim-ci."
+    },
+    {
+      "name": "slim-ci",
+      "source": "./skills/slim-ci",
+      "description": "Skill only, no MCP server: cut the minutes and waiting time a repository spends in GitHub Actions. Measure, stop superseded runs, choose tests from the diff, keep one required check, handle flaky tests without reruns.",
+      "version": "1.0.0",
+      "author": { "name": "Runner Relay", "email": "support@runnerrelay.com" },
+      "homepage": "https://runnerrelay.com/skills/slim-ci.md",
+      "repository": "https://github.com/runnerrelay/runner-relay",
+      "license": "MIT",
+      "keywords": ["github-actions", "ci", "test-selection", "skill"],
+      "skills": ["."]
     }
   ]
 }

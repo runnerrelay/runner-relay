@@ -16,6 +16,10 @@ The full, current guide is https://runnerrelay.com/skill.md. Read it before sett
 3. In the workflows the person chose, set `runs-on` to one of those labels and push. Runner Relay never moves a job on its own and never edits a repository.
 4. `usage` reports minutes and cost per repository and day. `billing_export_start` and `billing_export_status` build a ZIP of the whole billing history. `machines_start`, `machines_list` and `machines_stop` run an on-demand machine you log in to over SSH. `keys_list`, `keys_create` and `keys_revoke` manage keys; revoking an `OAuth:` key disconnects that app.
 
+## Slow or expensive CI
+
+If the person wants CI to cost less or finish sooner, use the `slim-ci` skill in this plugin first: most minutes usually go to runs that were superseded or tests the change did not need. Faster or more runners help when jobs wait in the queue.
+
 ## Guardrails are yours
 
 Runner Relay does not ask a person before it spends the prepaid balance. Check with the person before you start an on-demand machine or ask for a top-up, and do not change a repository's CI unless the person asked for it.
