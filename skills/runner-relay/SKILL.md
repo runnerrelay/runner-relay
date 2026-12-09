@@ -15,6 +15,7 @@ The full, current guide is https://runnerrelay.com/skill.md. Read it before sett
 2. Call `status` to see the balance, the `runs-on` labels, and queued and running jobs with the reason a job has not started.
 3. In the workflows the person chose, set `runs-on` to one of those labels and push. Runner Relay never moves a job on its own and never edits a repository.
 4. `usage` reports minutes and cost per repository and day. `billing_export_start` and `billing_export_status` build a ZIP of the whole billing history. `machines_start`, `machines_list` and `machines_stop` run an on-demand machine you log in to over SSH. `keys_list`, `keys_create` and `keys_revoke` manage keys; revoking an `OAuth:` key disconnects that app.
+5. `account_link` returns a one-time link (24 hours) for a person to open the account page at https://runnerrelay.com/account and sign in with Google. Members see the balance, usage, top-ups, invoices and saved cards, can top up, and can invite other members. Give the link only to someone who should see the account's billing.
 
 ## Slow or expensive CI
 

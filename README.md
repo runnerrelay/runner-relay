@@ -67,6 +67,7 @@ The first tool call that needs an account asks you to sign in with GitHub (OAuth
 | `usage` | Minutes and cost per repository and day, top-ups with invoices, monthly statements |
 | `trial` | Link for the person to get the one-time $5 trial |
 | `topup` | Payment link for a top-up |
+| `account_link` | One-time link for a person to sign in with Google at the account page: balance, usage, invoices, saved cards, members |
 | `billing_export_start`, `billing_export_status` | A ZIP of the whole billing history |
 | `machines_list`, `machines_start`, `machines_stop` | On-demand machines over SSH |
 | `keys_list`, `keys_create`, `keys_revoke` | Keys and connected apps |
