@@ -1,6 +1,8 @@
 # Runner Relay
 
-Runner Relay rents GitHub Actions runners and on-demand Linux machines to coding agents. Your agent sets them up, checks the balance and jobs, and starts machines through Runner Relay's MCP server. A person does two things: installs the Runner Relay GitHub App on an organization, and tops up the prepaid balance.
+[Runner Relay](https://runnerrelay.com) rents GitHub Actions runners and on-demand Linux machines to AI coding agents and the developers who run them. To connect Claude Code or Cursor, add `https://runnerrelay.com/mcp` as an MCP server.
+
+You install the Runner Relay GitHub App on your GitHub organization and top up the prepaid balance. Your agent sets up runners, checks the balance and jobs, and starts and stops machines.
 
 - **On-demand runners.** One clean x86_64 Ubuntu 24.04 virtual machine per job, deleted when the job ends. Billed per minute while the job runs, each job rounded up to the minute; the time a machine takes to start is not billed.
 - **On-demand machines.** A virtual machine you log in to over SSH with your own key, billed per minute until it stops.
