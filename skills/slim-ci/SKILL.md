@@ -33,7 +33,8 @@ It prints, per workflow, event and job: how many runs, total and median run minu
 - the two or three workflows or jobs that take most of the minutes;
 - the same work started by two events (for example `push` and `pull_request` on the same commit);
 - many runs per pull request, most of them superseded by a newer push;
-- long queue times (a capacity problem, section 7) versus long run times (a work problem, sections 2 to 6).
+- long queue times (a capacity problem, section 7) versus long run times (a work problem, sections 2 to 6);
+- short jobs that spend most of their time in the checkout step (section 6, "Download less code"). The script does not show steps: open one run of each frequent job and compare the checkout step with the rest.
 
 ## 2. Stop runs that do nothing
 
@@ -67,6 +68,11 @@ Make a single job the required check: it runs with `if: always()`, needs every o
 
 ## 6. Run the rest cheaper
 
+- **Download less code.** Every job pays for its own checkout, and in a repository of a few hundred MB that can take longer than the job's work. This needs no cache. YAML: `references/workflow-snippets.md`, "Checkout".
+  - A job that only runs a few scripts: check out only the directories it reads (`sparse-checkout`). On kubernetes/kubernetes, one directory instead of the whole tree cut the download from 10.1 to 0.8 seconds.
+  - A job that needs the history, such as the one that diffs against the base: fetch all commits but not the old file contents (`fetch-depth: 0` with `filter: blob:none`). On django/django this cut the checkout from 25.7 to 7.3 seconds.
+  - Start with the job every other job waits for, then the short jobs that run most often.
+  - Before you switch a job, list every path it reads, including local actions (`./.github/actions/...`) and scripts that scan the tree or check that files exist. Those need the whole tree. Run the old and the new checkout on the same commit and compare the job's output.
 - **Cache dependencies**, keyed by the lockfile hash (the `cache` input of the `setup-*` actions, or `actions/cache`). On self-hosted runners keep the cache on the same disk as the workspace, so package managers can hardlink instead of copy, and keep caches written by pull request runs apart from the default branch's cache, so an untrusted run cannot poison it. `actions/cache` already scopes a pull request's cache to its ref.
 - **Skip builds whose inputs did not change**: hash the inputs and compare with the last successful build.
 - **One job per group of tests, not one per module.** Every job pays for checkout, setup and dependency install.
