@@ -20,6 +20,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 ```
 
+## Checkout
+
+A job that only runs a few scripts. Files in the repository root are included; `actions/checkout` then skips the contents of everything else:
+
+```yaml
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts
+```
+
+List every directory the job reads, including local actions such as `.github/actions/setup`.
+
+A job that needs the history, for example to diff against the base. All commits and file names, but file contents only for the commit it checks out:
+
+```yaml
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+```
+
+If a later step reads an old version of a file, git downloads that file then. It needs the credentials the checkout stored, so do not set `persist-credentials: false` on such a job in a private repository.
+
+Keep the plain checkout for jobs that build, run the test suite or scan the whole tree.
+
 ## Triggers
 
 One event per change: `push` only on the default branch, `pull_request` for everything else. The default `pull_request` types (`opened`, `synchronize`, `reopened`) are enough for tests.
@@ -60,6 +86,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - id: plan
         env:
           # Pull request: diff against the merge base. Push: against the previous head
