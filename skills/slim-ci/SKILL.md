@@ -69,8 +69,8 @@ Make a single job the required check: it runs with `if: always()`, needs every o
 ## 6. Run the rest cheaper
 
 - **Download less code.** Every job pays for its own checkout, and in a repository of a few hundred MB that can take longer than the job's work. This needs no cache. YAML: `references/workflow-snippets.md`, "Checkout".
-  - A job that only runs a few scripts: check out only the directories it reads (`sparse-checkout`). On kubernetes/kubernetes, one directory instead of the whole tree cut the download from 10.1 to 0.8 seconds.
-  - A job that needs the history, such as the one that diffs against the base: fetch all commits but not the old file contents (`fetch-depth: 0` with `filter: blob:none`). On django/django this cut the checkout from 25.7 to 7.3 seconds.
+  - A job that only runs a few scripts: check out only the directories it reads (`sparse-checkout`). On kubernetes/kubernetes, one directory instead of the whole tree cut the download from 54 to 7 MB (10.1 to 0.8 seconds in one run).
+  - A job that needs the history, such as the one that diffs against the base: fetch all commits but not the old file contents (`fetch-depth: 0` with `filter: blob:none`). On the main branch of django/django this cut the download from 257 to 66 MB (25.7 to 7.3 seconds with the checkout, in one run).
   - Start with the job every other job waits for, then the short jobs that run most often.
   - Before you switch a job, list every path it reads, including local actions (`./.github/actions/...`) and scripts that scan the tree or check that files exist. Those need the whole tree. Run the old and the new checkout on the same commit and compare the job's output.
 - **Cache dependencies**, keyed by the lockfile hash (the `cache` input of the `setup-*` actions, or `actions/cache`). On self-hosted runners keep the cache on the same disk as the workspace, so package managers can hardlink instead of copy, and keep caches written by pull request runs apart from the default branch's cache, so an untrusted run cannot poison it. `actions/cache` already scopes a pull request's cache to its ref.
