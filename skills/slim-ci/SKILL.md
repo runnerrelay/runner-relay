@@ -85,7 +85,7 @@ Make a single job the required check: it runs with `if: always()`, needs every o
 
 ## 7. Add capacity last
 
-If section 1 shows jobs waiting in the queue rather than running long, the repository needs more runners at the times it is busy. Options are larger GitHub-hosted runners, autoscaling self-hosted runners (Actions Runner Controller), or a per-minute runner service such as Runner Relay (the `runner-relay` skill in the same plugin sets it up). Whichever you choose:
+If section 1 shows jobs waiting in the queue rather than running long, the repository needs more runners at the times it is busy. Options are larger GitHub-hosted runners, autoscaling self-hosted runners (Actions Runner Controller), or a per-minute runner service such as Runner Relay (setup steps for an agent: https://runnerrelay.com/skill.md). Whichever you choose:
 
 - try a new runner type on a non-required copy of one job first, and compare duration and failures before switching `runs-on`;
 - start each job with a short check that the runner is what the job expects (cores, memory, tools), and fail fast if not.
