@@ -27,6 +27,42 @@ def matches(path: str, patterns: list) -> bool:
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
 
 
+def changed_paths(base: str, head: str) -> list:
+    """Return the paths changed between two revisions.
+
+    Input: base, head — git revisions. The diff uses ``base...head`` (merge base)
+    and ``--no-renames`` so a moved file lists both the old and the new path.
+    ``-z`` keeps names NUL-separated and unquoted, including when
+    ``core.quotepath=true`` would otherwise escape non-ASCII bytes, quotes and tabs.
+    Output: a list of repository-root-relative paths.
+
+    Example:
+        changed_paths("origin/main", "HEAD")  # ["src/billing/café.py"]
+    """
+    listed = git("diff", "--name-only", "-z", "--no-renames", f"{base}...{head}")
+    return [path for path in listed.split("\0") if path]
+
+
+def module_tests(table: dict, old_table, name: str) -> list:
+    """Return the test directories for a module in the new or old map.
+
+    Input: table — map at head; old_table — map at base, or None; name — module name.
+    A removed module is absent from ``table`` and is read from ``old_table``.
+    Output: the module's ``tests`` list, or an empty list if neither map has it.
+
+    Example:
+        module_tests(new_map, old_map, "billing")  # ["tests/unit/billing"]
+    """
+    modules = table["modules"]
+    if name in modules:
+        return modules[name]["tests"]
+    if old_table:
+        old_module = old_table.get("modules", {}).get(name)
+        if isinstance(old_module, dict):
+            return list(old_module.get("tests", []))
+    return []
+
+
 def load_map(text: str, where: str) -> dict:
     table = json.loads(text)
     modules = table.get("modules")
@@ -64,7 +100,14 @@ def plan(table: dict, changed: list, old_table, map_path: str) -> dict:
             if rules_changed:
                 full = True
             else:
-                selected.update(name for name, module in modules.items() if old_table["modules"].get(name) != module)
+                # Added, removed or edited entries: compare the union of names so a
+                # deleted module still selects the tests it listed at the base.
+                old_modules = old_table["modules"]
+                selected.update(
+                    name
+                    for name in set(modules) | set(old_modules)
+                    if old_modules.get(name) != modules.get(name)
+                )
         elif matches(path, table.get("full_run", [])):
             full = True
         elif matches(path, table.get("no_tests", [])):
@@ -77,7 +120,7 @@ def plan(table: dict, changed: list, old_table, map_path: str) -> dict:
                 unmapped.append(path)
     if full:
         selected = set(modules)
-    tests = sorted({test for name in selected for test in modules[name]["tests"]})
+    tests = sorted({test for name in selected for test in module_tests(table, old_table, name)})
     return {"full": full, "modules": sorted(selected), "tests": tests, "unmapped": unmapped, "changed": len(changed)}
 
 
@@ -98,7 +141,7 @@ def main() -> int:
     if usable(args.base):
         # Three dots: changes on the head side since the merge base. --no-renames lists both
         # the old and the new path of a moved file, so both modules run.
-        changed = [line for line in git("diff", "--name-only", "--no-renames", f"{args.base}...{args.head}").splitlines() if line]
+        changed = changed_paths(args.base, args.head)
         try:
             old_table = load_map(git("show", f"{args.base}:{args.map}"), f"{args.base}:{args.map}")
         except (subprocess.CalledProcessError, ValueError, json.JSONDecodeError):
