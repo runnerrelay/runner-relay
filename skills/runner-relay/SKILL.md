@@ -19,7 +19,7 @@ The full, current guide is https://runnerrelay.com/skill.md. Read it before sett
 
 ## Slow or expensive CI
 
-If the person wants CI to cost less or finish sooner, use the `slim-ci` skill in this plugin first: most minutes usually go to runs that were superseded or tests the change did not need. Faster or more runners help when jobs wait in the queue.
+If the person wants CI to cost less or finish sooner, read https://runnerrelay.com/skills/slim-ci.md first: most minutes usually go to runs that were superseded or tests the change did not need. Faster or more runners help when jobs wait in the queue.
 
 ## Guardrails are yours
 

@@ -87,11 +87,24 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+      - id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Pull request: the planner takes the merge base of this SHA (three-dot diff).
+          # Push to the default branch: the last commit whose run of this workflow passed.
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "sha=$PR_BASE" >> "$GITHUB_OUTPUT"
+          else
+            last=$(gh run list --workflow "${{ github.workflow }}" --branch "${GITHUB_REF_NAME}" \
+                   --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+            echo "sha=$last" >> "$GITHUB_OUTPUT"
+          fi
       - id: plan
         env:
-          # Pull request: diff against the merge base. Push: against the previous head
-          # (or the last commit whose run passed, if you record it).
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ steps.base.outputs.sha }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: python3 .github/scripts/plan_tests.py --base "$BASE" --head "$HEAD_SHA" --github-output
 
@@ -119,6 +132,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
@@ -130,14 +144,22 @@ jobs:
               bad["plan"] = needs["plan"]["result"]
           for job, n in needs.items():
               print(f"{job}: {n['result']}")
+          ran = set((needs["plan"]["outputs"].get("tests") or "").split())
+          try:
+              with open(".github/ci-test-map.json", encoding="utf-8") as handle:
+                  table = json.load(handle)
+              mapped = {test for module in table.get("modules", {}).values() for test in module.get("tests", [])}
+          except (OSError, json.JSONDecodeError, TypeError, AttributeError):
+              mapped = set()
+          skipped = sorted(mapped - ran)
+          print("tests that did not run:", " ".join(skipped) or "(none)")
           if bad:
               print(f"failed: {bad}")
               sys.exit(1)
-          print("tests run:", needs["plan"]["outputs"].get("tests") or "(none)")
           EOF
 ```
 
-`unit` is skipped when the plan selected nothing, and the aggregate counts a skipped job as passed. A failed or cancelled job, or a plan that did not succeed, fails the check. Make `All tests passed` the only required status check in branch protection.
+`unit` is skipped when the plan selected nothing, and the aggregate counts a skipped job as passed. A failed or cancelled job, or a plan that did not succeed, fails the check. The aggregate prints the tests that did not run, so a reviewer sees what the green check does not cover. The `plan` job needs `permissions: actions: read` for `gh run list`. If no earlier run of this workflow passed, `BASE` is empty and the planner runs every module. Make `All tests passed` the only required status check in branch protection.
 
 ## Timeouts
 
