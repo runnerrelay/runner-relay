@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch pull request base
+        if: github.event_name == 'pull_request'
+        run: git fetch origin "${{ github.base_ref }}"
+
+      - name: Check plugin versions
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 scripts/check_versions.py --base "origin/${{ github.base_ref }}"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            python3 scripts/check_versions.py --base "${{ github.event.before }}"
+          else
+            python3 scripts/check_versions.py
+          fi
+
+      - name: Run other check scripts
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for script in scripts/check_*.py; do
+            if [ "$script" = "scripts/check_versions.py" ]; then
+              continue
+            fi
+            echo "Running $script"
+            python3 "$script"
+          done
+
+      - name: Validate plugin JSON structure
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          def load(path: str):
+              file_path = Path(path)
+              if not file_path.is_file():
+                  raise SystemExit(f"missing file: {path}")
+              try:
+                  data = json.loads(file_path.read_text(encoding="utf-8"))
+              except json.JSONDecodeError as exc:
+                  raise SystemExit(f"{path}: invalid JSON ({exc})") from exc
+              if not isinstance(data, dict):
+                  raise SystemExit(f"{path}: expected a JSON object")
+              return data
+
+          def require_str(data: dict, path: str, key: str) -> str:
+              value = data.get(key)
+              if not isinstance(value, str) or not value:
+                  raise SystemExit(f"{path}: missing non-empty string {key!r}")
+              return value
+
+          claude = load(".claude-plugin/plugin.json")
+          require_str(claude, ".claude-plugin/plugin.json", "name")
+          require_str(claude, ".claude-plugin/plugin.json", "version")
+          require_str(claude, ".claude-plugin/plugin.json", "description")
+
+          cursor = load(".cursor-plugin/plugin.json")
+          require_str(cursor, ".cursor-plugin/plugin.json", "name")
+          require_str(cursor, ".cursor-plugin/plugin.json", "version")
+          require_str(cursor, ".cursor-plugin/plugin.json", "description")
+
+          marketplace = load(".claude-plugin/marketplace.json")
+          require_str(marketplace, ".claude-plugin/marketplace.json", "name")
+          owner = marketplace.get("owner")
+          if not isinstance(owner, dict):
+              raise SystemExit(".claude-plugin/marketplace.json: 'owner' must be an object")
+          require_str(owner, ".claude-plugin/marketplace.json owner", "name")
+          plugins = marketplace.get("plugins")
+          if not isinstance(plugins, list) or not plugins:
+              raise SystemExit(".claude-plugin/marketplace.json: 'plugins' must be a non-empty array")
+
+          slim_ci = None
+          for index, plugin in enumerate(plugins):
+              if not isinstance(plugin, dict):
+                  raise SystemExit(
+                      f".claude-plugin/marketplace.json: plugins[{index}] must be an object"
+                  )
+              require_str(plugin, f".claude-plugin/marketplace.json plugins[{index}]", "name")
+              source = plugin.get("source")
+              if not isinstance(source, (str, dict)):
+                  raise SystemExit(
+                      f".claude-plugin/marketplace.json: plugins[{index}] needs a source"
+                  )
+              if plugin.get("name") == "slim-ci":
+                  slim_ci = plugin
+          if slim_ci is None:
+              raise SystemExit(".claude-plugin/marketplace.json: missing slim-ci plugin entry")
+          require_str(slim_ci, ".claude-plugin/marketplace.json slim-ci", "version")
+
+          for mcp_path in (".mcp.json", "mcp.json"):
+              mcp = load(mcp_path)
+              servers = mcp.get("mcpServers")
+              if not isinstance(servers, dict) or not servers:
+                  raise SystemExit(f"{mcp_path}: 'mcpServers' must be a non-empty object")
+
+          print("plugin JSON structure looks valid")
+          PY
+
+      - name: Install Claude Code CLI
+        run: curl -fsSL https://claude.ai/install.sh | bash -s stable
+
+      - name: Validate Claude plugin manifests
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          claude --version
+          claude plugin validate --strict .
+
+      - name: Run unit tests
+        run: |
+          set -euo pipefail
+          if [ -d tests ]; then
+            python3 -m unittest discover -s tests
+          else
+            echo "tests/ is absent; skipping unittest"
+          fi
